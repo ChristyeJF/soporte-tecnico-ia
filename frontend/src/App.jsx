@@ -13,7 +13,7 @@ function App() {
   const [correoUsuario, setCorreoUsuario] = useState("");
   const [tecnicoAsignado, setTecnicoAsignado] = useState("");
 
-  const API_URL = "https://soporte-tecnico-ia-backend.onrender.com";
+  const API_URL = "https://soporte-tecnico-ia-christye-e8anhae6cqcgdrfg.centralus-01.azurewebsites.net/";
 
   const listarTickets = async () => {
     try {
