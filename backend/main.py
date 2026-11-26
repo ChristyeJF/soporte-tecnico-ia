@@ -1,7 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from database import get_connection
 from dotenv import load_dotenv
 import os
@@ -19,8 +20,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-model = genai.GenerativeModel("gemini-3.5-flash")
+client = genai.Client(
+    api_key=os.getenv("GEMINI_API_KEY"),
+    http_options=types.HttpOptions(
+        timeout=30000,
+        retry_options=types.HttpRetryOptions(attempts=1)
+    )
+)
+
+MODELO_IA = "gemini-3.5-flash-lite"
 
 class Ticket(BaseModel):
     nombre_usuario: str
@@ -55,8 +63,23 @@ def crear_ticket(ticket: Ticket):
     }}
     """
 
-    respuesta = model.generate_content(prompt)
-    texto_ia = respuesta.text
+    try:
+        respuesta = client.models.generate_content(
+            model=MODELO_IA,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json"
+            )
+        )
+        texto_ia = respuesta.text
+
+    except Exception as e:
+        print("Error de Gemini:", type(e).__name__)
+        raise HTTPException(
+        status_code=502,
+        detail="No se pudo obtener respuesta de Gemini"
+        )
+    
 
     try:
         datos_ia = json.loads(texto_ia)
